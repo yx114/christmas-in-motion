@@ -1,19 +1,8 @@
-# Christmas, in Motion
+# Merry Christmas 2026
 
-An original, gesture-controlled Christmas artwork built with Three.js and
-MediaPipe. Three procedural particle sculptures move between assembled,
-scattered, and focused states without uploading camera frames.
+Select **Begin** to watch a tiny silver snow crystal fall just left of center. A ripple marks its landing. The crystal rebounds, winds upward for five turns, and draws the tree in light as its branches fill in. With reduced motion enabled, Begin reveals the assembled tree immediately.
 
-## Experience
-
-- **Enchanted Forest** — layered evergreen boughs with warm lights.
-- **Crystal Reverie** — a faceted, translucent ribbon sculpture.
-- **Celestial Christmas** — a spiral of stardust and orbital light.
-- **Gesture controls** — fist to assemble, open palm to scatter, pinch to
-  focus, victory sign to change the artwork, thumbs up to intensify the light,
-  and hand movement to rotate.
-- **Camera-free controls** — mouse, touch, keyboard, and on-screen buttons are
-  available at all times.
+The side panel opens and closes the gesture guide. Camera, scatter, and lighting controls stay in the bottom-right corner. An open palm releases the particles, baubles, candy canes and gifts into a compact cloud. Each release gradually introduces a new colour, starting with rose pink. A closed fist gathers the tree in that colour. Pinch controls focus, hand movement controls rotation, and thumbs-up increases brightness.
 
 ## Run locally
 
@@ -25,7 +14,7 @@ npm run dev
 ```
 
 Open the localhost address printed by Vite. Camera access is requested only
-after selecting **Enable gestures**. The camera can be stopped at any time.
+after selecting **Turn camera on**. The camera can be stopped at any time.
 
 ## Build and test
 
@@ -42,11 +31,9 @@ npm run preview
 | Drag / move hand | Rotate the sculpture |
 | Mouse wheel / pinch | Focus and zoom |
 | `Space` | Assemble or scatter |
-| `1`, `2`, `3` | Select an artwork |
-| `ArrowLeft`, `ArrowRight` | Previous / next artwork |
 | `L` | Toggle festive lighting |
 | `G` | Enable or stop gesture control |
-| `H` | Hide or show the interface |
+| `H` | Open or close the gesture guide |
 
 ## Privacy and compatibility
 

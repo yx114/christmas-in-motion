@@ -14,7 +14,6 @@ export function classifyGesture(cannedName, landmarks) {
   const mapping = {
     Closed_Fist: "assemble",
     Open_Palm: "scatter",
-    Victory: "next",
     Thumb_Up: "light",
   };
   return mapping[cannedName] ?? "tracking";

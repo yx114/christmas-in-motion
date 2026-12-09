@@ -12,7 +12,7 @@ test("canned gestures map to experience actions", () => {
   landmarks[8] = { x: 1, y: 1 };
   assert.equal(classifyGesture("Closed_Fist", landmarks), "assemble");
   assert.equal(classifyGesture("Open_Palm", landmarks), "scatter");
-  assert.equal(classifyGesture("Victory", landmarks), "next");
+  assert.equal(classifyGesture("Victory", landmarks), "tracking");
   assert.equal(classifyGesture("Thumb_Up", landmarks), "light");
 });
 

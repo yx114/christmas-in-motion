@@ -48,8 +48,8 @@ export class GestureController extends EventTarget {
       this.emit("status", { text: "Camera active · show one hand", phase: "active" });
       requestAnimationFrame(this.boundLoop);
     } catch (error) {
-      this.emit("error", { message: this.friendlyError(error), error });
       this.stop();
+      this.emit("error", { message: this.friendlyError(error), error });
       throw error;
     } finally {
       this.busy = false;
@@ -106,7 +106,7 @@ export class GestureController extends EventTarget {
       this.emit("focus", { amount });
     } else if (["assemble", "scatter"].includes(action) && this.canTrigger(action, now, 480)) {
       this.emit("action", { action });
-    } else if (["next", "light"].includes(action) && this.canTrigger(action, now, 1500)) {
+    } else if (action === "light" && this.canTrigger(action, now, 1500)) {
       this.emit("action", { action });
     }
   }
