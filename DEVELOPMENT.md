@@ -66,3 +66,6 @@
 - Each photo grows `FACE_BALLS.PER_SELFIE` (4) large face balls (about 2.7× the size of a red bauble) that pop out one by one, hanging just below the white light along all 5 turns of the spiral (`faceBalls.js`). They always face the viewer and join the snow-globe scatter. Up to `FACE_BALLS.MAX_SELFIES` (20) photos stay; the oldest makes room.
 - `npm test`: 13/13 pass. `npm run build` completes. Headless Chromium with a fake camera checked the selfie window, a chosen photo, face balls on the tree, and the scatter.
 - Three seconds after the tree is built (`INVITE_DELAY` in `src/main.js`), a card asks "Do you want to grow your face on the tree?" with **Yes, take a selfie** and **Not now**. It shows once per visit and never if the selfie window was already opened. On phones the greeting sits higher so the taller control panel does not cover it.
+- The greeting "Everyone has a dream / to grow on the tree" sits at the top. Once the tree is built its words appear one by one out of soft blur, with a golden glow, a slowly breathing halo, a faint beam of light from above, and a gentle shine that passes across the words every 8 seconds (`styles.css`; words are split in `main.js`). Reduced-motion settings show it still, without animation.
+- The Pages workflow builds and deploys in two separate jobs, so the deploy step always finds the uploaded site.
+

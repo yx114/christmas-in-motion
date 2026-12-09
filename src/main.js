@@ -13,6 +13,25 @@ let illuminated = false;
 // No welcome page: the tree starts drawing as soon as the page opens.
 artwork.start();
 
+// Split the greeting into words so they can appear one by one (see styles.css).
+{
+  let index = 0;
+  const walker = document.createTreeWalker($("#greeting"), NodeFilter.SHOW_TEXT);
+  const texts = [];
+  while (walker.nextNode()) texts.push(walker.currentNode);
+  for (const text of texts) {
+    const pieces = text.textContent.split(/(\s+)/).map(piece => {
+      if (!piece.trim()) return document.createTextNode(piece);
+      const word = document.createElement("span");
+      word.className = "word";
+      word.style.setProperty("--i", index++);
+      word.textContent = piece;
+      return word;
+    });
+    text.replaceWith(...pieces);
+  }
+}
+
 // A few seconds after the tree is built, invite the visitor to add their face
 // (once per visit, and not if they have already opened the selfie window).
 const INVITE_DELAY = 3000; // milliseconds after the tree is finished

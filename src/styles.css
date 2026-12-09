@@ -14,8 +14,31 @@ body { margin: 0; }
   max-width: min(24rem, 32vw); font: normal clamp(1.7rem, 2.9vw, 3.3rem)/1.02 Georgia, serif; letter-spacing: -.04em;
   opacity: 0; transition: opacity 1s ease; pointer-events: none; }
 #greeting em { display: block; font-weight: normal; color: #ebd6a9; }
-#greeting span { display: block; margin-top: 1em; font: 500 .22em/1 system-ui, sans-serif; letter-spacing: .36em; }
 #app.arrived #greeting { opacity: 1; }
+/* Sacred greeting: words appear one by one out of soft light, with a golden
+   glow, a slowly breathing halo, a faint beam from above, and a gentle shine
+   that passes across the words every few seconds. */
+#greeting { isolation: isolate;
+  filter: drop-shadow(0 0 .35rem #ffd88c66) drop-shadow(0 0 1.4rem #ffc46e33); }
+#greeting::before { content: ""; position: absolute; z-index: -1; inset: -70% -35%; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 50%, #ffe2a52e 0%, #ffd08a14 38%, transparent 68%);
+  opacity: 0; transition: opacity 2.5s ease 1s; }
+#greeting::after { content: ""; position: absolute; z-index: -1; left: 15%; right: 15%; bottom: 40%; height: 220%;
+  pointer-events: none; background: linear-gradient(to bottom, transparent, #fff0c81c 70%, transparent);
+  -webkit-mask-image: radial-gradient(ellipse 50% 100% at 50% 0, #000 20%, transparent 75%);
+  mask-image: radial-gradient(ellipse 50% 100% at 50% 0, #000 20%, transparent 75%); opacity: 0; transition: opacity 3s ease 1.6s; }
+#app.arrived #greeting::before { opacity: 1; animation: halo-breathe 6s ease-in-out 3.5s infinite; }
+#app.arrived #greeting::after { opacity: 1; }
+#greeting .word { display: inline-block; opacity: 0; filter: blur(10px); transform: translateY(.35em);
+  background: linear-gradient(100deg, currentColor 0 38%, #ffffff 50%, currentColor 62% 100%);
+  background-size: 320% 100%; background-position: 100% 0;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+#app.arrived #greeting .word {
+  animation: word-in 1.6s cubic-bezier(.2, .7, .2, 1) calc(var(--i) * .22s + .4s) forwards,
+             word-shine 8s ease-in-out calc(var(--i) * .12s + 5s) infinite; }
+@keyframes word-in { to { opacity: 1; filter: blur(0); transform: none; } }
+@keyframes word-shine { 0%, 70% { background-position: 100% 0; } 82%, 100% { background-position: 0 0; } }
+@keyframes halo-breathe { 50% { opacity: .55; } }
 details { position: absolute; right: max(1rem, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); z-index: 2; }
 summary, button { color: #fff1d4; font: inherit; cursor: pointer; border: 1px solid #736749; border-radius: 1.5rem; background: #10221de8; padding: .55rem 1rem; }
 summary { list-style: none; width: fit-content; margin-left: auto; }
@@ -38,7 +61,11 @@ dd { margin: 0; color: #d2dcd1; }
   #greeting em { display: block; }
   details { top: max(1rem, env(safe-area-inset-top)); transform: none; }
 }
-@media (prefers-reduced-motion: reduce) { #greeting { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  #greeting, #greeting::before, #greeting::after { transition: none; }
+  #app.arrived #greeting::before { animation: none; }
+  #app.arrived #greeting .word { animation: none; opacity: 1; filter: none; transform: none; }
+}
 [hidden] { display: none !important; }
 .dock { position: absolute; z-index: 2; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom));
   display: grid; grid-template-columns: auto auto; align-items: center; gap: .55rem;
