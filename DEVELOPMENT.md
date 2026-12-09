@@ -4,11 +4,11 @@
 | --- | --- | --- |
 | Local Git workspace | Ready | Existing clone opened under `Efficient`. |
 | Upstream dependency review | First pass complete | Three.js and MediaPipe source and repository licenses reviewed below. Verify the licenses and notices for the exact dependency releases and model selected for the build. |
-| Approved project references and creative direction | Pending | Review the approved spec, reference projects, and Liquid Editorial V3.4 before choosing the tree forms, gesture mapping, and visual tokens. |
-| Three particle trees and transitions | Pending | Implement original forms and check smooth transitions, including switching again before a transition finishes. |
-| Camera and gesture controls | Pending | Check opt-in, permission denial, tracking loss, and camera release. Verify keyboard and touch controls with camera off. |
-| Responsive layout and accessibility | Pending | Check portrait and landscape layouts, keyboard focus, and reduced motion. |
-| Browser and performance verification | Pending | Test current Chrome, Edge, Firefox, and Safari where available. Record actual browsers, devices, frame rates, and any untested coverage. |
+| Approved project references and creative direction | Complete | Implemented the approved Forest, Crystal, and Celestial directions with environmental continuity, restrained typography, and no pasted imagery. |
+| Three particle trees and transitions | Implemented | Original deterministic procedural targets share one particle cloud; exponential damping supports interrupted transitions. Automated target tests added. |
+| Camera and gesture controls | Implemented; hardware QA pending | Camera is explicitly opt-in and stoppable. Gesture inference is throttled independently of rendering. Pointer, touch, button, and keyboard fallbacks remain available. |
+| Responsive layout and accessibility | Desktop and portrait QA complete | Responsive dock and copy layout, visible keyboard focus, semantic controls, live status text, reduced-motion handling, and adaptive portrait camera framing added. |
+| Browser and performance verification | Partial | Production build and in-app Chromium visual/runtime checks pass with no console warnings or errors. Physical-camera, Safari, Firefox, Edge, and measured FPS testing remain. |
 | Outlook sharing | Pending | Validate a single HTTPS link from Outlook after deployment is approved. Check that the page opens in a browser and works with the camera declined. |
 
 ## Upstream source review
@@ -16,3 +16,35 @@
 - Three.js uses a position buffer for the particle cloud in its [point sprite example](https://github.com/mrdoob/three.js/blob/dev/examples/webgl_points_sprites.html). The [Points source](https://github.com/mrdoob/three.js/blob/master/src/objects/Points.js) exposes geometry morph weights. The repository uses the [MIT license](https://github.com/mrdoob/three.js/blob/dev/LICENSE).
 - MediaPipe's [Hand Landmarker source](https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/tasks/web/vision/hand_landmarker/hand_landmarker.ts) processes video frames synchronously and takes a timestamp in milliseconds. Keep inference cadence independent of drawing and measure the effect on responsiveness. The repository uses the [Apache 2.0 license](https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE).
 - The [browser camera API](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia) requires a secure context and user permission. Request video only after opt-in. Verify that frames stay on the device and that turning the camera off releases its media tracks.
+
+## Implemented interaction map
+
+| Gesture | Artwork action | Fallback |
+| --- | --- | --- |
+| Closed fist | Assemble particles | Space / Assemble button |
+| Open palm | Scatter particles | Space / Scatter button |
+| Pinch | Focus and zoom | Mouse wheel |
+| Victory | Next artwork | Arrow keys / mode buttons |
+| Thumbs up | Intensify festive lighting | `L` / Illuminate button |
+| Hand movement | Rotate artwork | Pointer or touch drag |
+
+## Privacy design
+
+- No camera request occurs on page load.
+- The hidden video element is used only as the local MediaPipe frame source.
+- The application contains no frame upload, recording, analytics, or storage path.
+- Stopping gesture control calls `stop()` on every active media track.
+- Denied, missing, or unavailable cameras do not block the artwork.
+
+## Verification record — 2026-12-09
+
+- `npm test`: 5/5 gesture-math and procedural-target tests pass.
+- `npm run build`: production build completes with Vite 7.3.8.
+- `npm audit`: zero known vulnerabilities after updating Vite to 7.3.8.
+- Desktop visual QA: intro, camera-free entry, all three modes, interrupted morphs,
+  scatter/assemble, illumination, and semantic status changes checked.
+- Portrait visual QA: 390 × 844 responsive layout and adaptive artwork framing checked.
+- Browser console: no warnings or errors during camera-free interaction checks.
+- Camera permission was deliberately not requested during automated browser QA.
+  Hardware gesture accuracy and permission-dialog behavior still require a user-run check.
+- No push, deployment, email distribution, analytics, or external data upload was performed.
