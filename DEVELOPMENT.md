@@ -2,14 +2,14 @@
 
 | Work | Status | Evidence or next check |
 | --- | --- | --- |
-| Local Git workspace | Ready | Existing clone opened under `Efficient`. |
+| Local Git workspace | Ready | Project repository set up. |
 | Upstream dependency review | First pass complete | Three.js and MediaPipe source and repository licenses reviewed below. Verify the licenses and notices for the exact dependency releases and model selected for the build. |
-| Approved project references and creative direction | Complete | Implemented the approved Forest, Crystal, and Celestial directions with environmental continuity, restrained typography, and no pasted imagery. |
+| Creative direction | Complete | Original procedural artwork with restrained typography and no pasted imagery. |
 | Three particle trees and transitions | Implemented | Original deterministic procedural targets share one particle cloud; exponential damping supports interrupted transitions. Automated target tests added. |
 | Camera and gesture controls | Implemented; hardware QA pending | Camera is explicitly opt-in and stoppable. Gesture inference is throttled independently of rendering. Pointer, touch, button, and keyboard fallbacks remain available. |
 | Responsive layout and accessibility | Desktop and portrait QA complete | Responsive dock and copy layout, visible keyboard focus, semantic controls, live status text, reduced-motion handling, and adaptive portrait camera framing added. |
 | Browser and performance verification | Partial | Production build and in-app Chromium visual/runtime checks pass with no console warnings or errors. Physical-camera, Safari, Firefox, Edge, and measured FPS testing remain. |
-| Outlook sharing | Pending | Validate a single HTTPS link from Outlook after deployment is approved. Check that the page opens in a browser and works with the camera declined. |
+| Sharing | Live | Published with GitHub Pages at https://yx114.github.io/christmas-in-motion/, updated on every push to `main`. |
 
 ## Upstream source review
 
@@ -47,7 +47,7 @@
 - Browser console: no warnings or errors during camera-free interaction checks.
 - Camera permission was deliberately not requested during automated browser QA.
   Hardware gesture accuracy and permission-dialog behavior still require a user-run check.
-- No push, deployment, email distribution, analytics, or external data upload was performed.
+- No analytics or external data upload is performed.
 
 ## Update — 2026-12-09 (motion polish)
 
