@@ -10,14 +10,8 @@
 <body>
   <main id="app">
     <div id="scene" role="img" aria-label="A Christmas tree with a silver starlight trail, baubles, candy canes and wrapped presents"></div>
-    <section id="welcome" aria-labelledby="welcome-title">
-      <p class="eyebrow">An interactive holiday experience</p>
-      <h1 id="welcome-title">A little magic,<br><em>at your fingertips.</em></h1>
-      <p class="invitation">Move, gather, and release a living Christmas sculpture. Camera optional.</p>
-      <button id="begin" type="button">Begin</button>
-    </section>
-    <h2 id="greeting" hidden><em>Merry</em> Christmas <span>2026</span></h2>
-    <details id="controls" hidden>
+    <h2 id="greeting"><em>Merry</em> Christmas <span>2026</span></h2>
+    <details id="controls">
       <summary>Gesture guide</summary>
       <section aria-label="Gesture controls">
         <dl>
@@ -29,8 +23,9 @@
         </dl>
       </section>
     </details>
-    <aside class="dock" aria-label="Artwork controls" hidden>
+    <aside class="dock" aria-label="Artwork controls">
         <p id="status-text">Camera off · Drag to rotate</p>
+        <button id="selfie-open" type="button">Take a selfie</button>
         <button id="camera-toggle" type="button">Turn camera on</button>
         <div class="actions">
           <button id="assemble-toggle" type="button">Scatter</button>
@@ -38,6 +33,23 @@
         </div>
     </aside>
     <video id="camera" playsinline muted hidden></video>
+    <dialog id="selfie" aria-labelledby="selfie-title">
+      <h2 id="selfie-title">Grow your face on the tree</h2>
+      <div class="selfie-frame">
+        <video id="selfie-video" playsinline muted></video>
+        <img id="selfie-photo" alt="Your selfie" hidden>
+      </div>
+      <input id="selfie-file" type="file" accept="image/*" hidden>
+      <p class="selfie-note">Your photo stays on this device only. Nothing is uploaded.</p>
+      <p id="selfie-status" role="status"></p>
+      <div class="selfie-actions">
+        <button id="selfie-cancel" type="button">Cancel</button>
+        <button id="selfie-retake" type="button" hidden>Retake</button>
+        <button id="selfie-choose" type="button">Choose a photo</button>
+        <button id="selfie-shoot" class="main" type="button">Take photo</button>
+        <button id="selfie-hang" class="main" type="button" hidden>Grow it on the tree</button>
+      </div>
+    </dialog>
   </main>
   <script type="module" src="/src/main.js"></script>
 </body>

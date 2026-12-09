@@ -58,3 +58,10 @@
 - Ground ripples happen only when something lands: the crystal touching down, each ball starting its climb, and a big slow ripple when the first ball reaches the star (`groundWaves.js`).
 - Ornaments are released one by one with a small dip, an arc and their own motion (`ORNAMENT_STYLES` in `ChristmasArtwork.js`).
 - `npm test`: 9/9 pass. `npm run build` completes. Headless Chromium screenshots checked for building, star arrival, ripples, finished tree, and the snow globe from the front and side.
+
+## Update — 2026-12-09 (selfie face balls)
+
+- The welcome page was removed; the tree starts drawing as soon as the page opens.
+- **Take a selfie** opens a round camera preview (or **Choose a photo**), then crops the centre square to a 256 × 256 JPEG. Photos stay on the device only: nothing is uploaded or stored.
+- Each photo grows `FACE_BALLS.PER_SELFIE` (8) small face balls that pop out one by one in spots spread around the tree (`faceBalls.js`). They always face the viewer and join the snow-globe scatter. Up to `FACE_BALLS.MAX_SELFIES` (30) photos stay; the oldest makes room.
+- `npm test`: 13/13 pass. `npm run build` completes. Headless Chromium with a fake camera checked the selfie window, a chosen photo, face balls on the tree, and the scatter.

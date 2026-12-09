@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { makeOrnaments } from "./ornaments.js";
+import { FACE_BALLS, makeFaceMaterial, makeFaceBall, faceBallScale, faceSpot, popScale } from "./faceBalls.js";
 import { makeSparkWake, WAKE } from "./sparkWake.js";
 import { makeGroundWaves, addRipple, RIPPLES } from "./groundWaves.js";
 import { makeStarRays, STAR_RAYS } from "./starRays.js";
@@ -68,6 +69,7 @@ const ORNAMENT_STYLES = {
   bauble: { lift: .55, spin: .15, tumble: .15, floatSpeed: 1.3 },
   candy: { lift: .45, spin: .75, tumble: .30, floatSpeed: 1.7 },
   present: { lift: .28, spin: .20, tumble: .55, floatSpeed: 0.9 },
+  face: { lift: .50, spin: 0, tumble: 0, floatSpeed: 1.1 },
 };
 
 export class ChristmasArtwork {
@@ -106,6 +108,9 @@ export class ChristmasArtwork {
     this.group.add(this.points);
     this.ornaments = makeOrnaments();
     this.group.add(...this.ornaments.map(item => item.model));
+    this.people = [];           // one entry per selfie: { material, balls }, oldest first
+    this.freeSpots = [];        // spots given back when the oldest selfie leaves
+    this.nextSpot = 0;
     this.scene.add(new THREE.HemisphereLight(0xf5f6ff, 0x697785, 1.8));
     const key = new THREE.DirectionalLight(0xffffff, 2.6);
     key.position.set(-3, 5, 6);
@@ -209,19 +214,73 @@ export class ChristmasArtwork {
   }
 
   // Snow-globe targets: a round cloud around the tree, sized to the view.
-  prepareRelease() {
+  globeRadius() {
     const halfHeight = this.camera.position.z * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / this.group.scale.x;
-    const radius = halfHeight * GLOBE.FILL;
+    return halfHeight * GLOBE.FILL;
+  }
+
+  prepareRelease() {
+    const radius = this.globeRadius();
     const { tree, releaseSeeds: seeds } = this.data;
     for (let i = 0; i < tree.length; i += 3) {
       this.releaseTargets.set(globePoint(tree[i], tree[i + 1], tree[i + 2], radius,
         seeds[i], seeds[i + 1], seeds[i + 2]), i);
     }
-    for (const { home, away, angle } of this.ornaments) {
-      away.set(...globePoint(home.x, home.y, home.z, radius,
-        .35 + .6 * (.5 + .5 * Math.sin(angle * 3.2)),
-        .5 + .42 * Math.cos(angle * 2.1),
-        (angle / (Math.PI * 2)) % 1));
+    for (const item of this.ornaments) this.setAway(item, radius);
+  }
+
+  // Where one keepsake floats inside the snow globe.
+  setAway({ home, away, angle }, radius = this.globeRadius()) {
+    away.set(...globePoint(home.x, home.y, home.z, radius,
+      .35 + .6 * (.5 + .5 * Math.sin(angle * 3.2)),
+      .5 + .42 * Math.cos(angle * 2.1),
+      (angle / (Math.PI * 2)) % 1));
+  }
+
+  // Add a selfie (an image address) to the tree as several small face balls
+  // that pop out one by one. Past FACE_BALLS.MAX_SELFIES, the oldest selfie's balls leave
+  // and their spots are reused.
+  async addFaces(url) {
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    image.src = url;
+    await image.decode();
+    if (this.people.length >= FACE_BALLS.MAX_SELFIES) this.removePerson(this.people[0]);
+    const material = makeFaceMaterial(image);
+    const balls = [];
+    for (let i = 0; i < FACE_BALLS.PER_SELFIE; i++) {
+      const spot = this.freeSpots.shift() ?? this.nextSpot++;
+      const ball = { ...faceSpot(spot), spot, kind: "face", away: new THREE.Vector3(),
+        model: makeFaceBall(material), bornAt: this.now + i * FACE_BALLS.POP_GAP };
+      ball.model.position.copy(ball.home);
+      this.setAway(ball);
+      this.group.add(ball.model);
+      this.ornaments.push(ball);
+      balls.push(ball);
+    }
+    this.people.push({ material, balls });
+  }
+
+  removePerson(person) {
+    for (const ball of person.balls) {
+      this.group.remove(ball.model);
+      this.ornaments.splice(this.ornaments.indexOf(ball), 1);
+      this.freeSpots.push(ball.spot);
+    }
+    person.material.map.dispose();
+    person.material.dispose();
+    this.people.splice(this.people.indexOf(person), 1);
+  }
+
+  // Face balls pop in one by one and grow with the tree.
+  updateFaces() {
+    for (const { balls } of this.people) {
+      for (const ball of balls) {
+        const pop = this.reducedMotion ? 1 : popScale((this.now - ball.bornAt) / .6);
+        const size = (this.arrived ? 1 : ball.growth ?? 0) * pop;
+        ball.model.visible = size > 0;
+        faceBallScale(ball.model, size);
+      }
     }
   }
 
@@ -289,7 +348,7 @@ export class ChristmasArtwork {
       model.position.lerpVectors(home, away, travel);
       model.position.y += style.lift * arc - .06 * dip * calm + float;
       const swing = Math.sin(elapsed * 2.1 + angle) * (.12 + .25 * arc) * travel * calm;
-      model.rotation.set(
+      if (kind !== "face") model.rotation.set(
         .10 + style.tumble * travel + style.tumble * .3 * Math.sin(elapsed * .7 + angle) * travel * calm,
         angle + style.spin * travel * Math.PI * 2,
         .13 * Math.sin(angle) + (kind === "bauble" ? swing : .1 * swing),
@@ -351,10 +410,12 @@ export class ChristmasArtwork {
     this.spark.position.set(x, y, z);
     this.spark.scale.setScalar(.16 + .12 * Math.min(seconds / .34, 1));
     this.spark.material.rotation = seconds * .55;
-    for (const {model, height} of this.ornaments) {
-      const growth = THREE.MathUtils.smoothstep(form, height, height + .065);
-      model.visible = growth > 0;
-      model.scale.setScalar(growth);
+    for (const item of this.ornaments) {
+      const growth = THREE.MathUtils.smoothstep(form, item.height, item.height + .065);
+      item.growth = growth;
+      if (item.kind === "face") continue; // sized in updateFaces()
+      item.model.visible = growth > 0;
+      item.model.scale.setScalar(growth);
     }
     this.wake.material.uniforms.built.value = form;
     // Particles are ordered from roots to tip. Branches fill in just behind the light.
@@ -399,6 +460,7 @@ export class ChristmasArtwork {
     this.group.rotation.y += (this.rotationTarget.y + this.pointerRotation.y + this.idleAngle - this.group.rotation.y) * 0.035;
     this.group.rotation.x += (this.rotationTarget.x + this.pointerRotation.x - this.group.rotation.x) * 0.035;
     this.group.scale.setScalar(1 + this.focus * 0.22);
+    this.updateFaces();
     this.material.size = .116 + this.lightBoost * .012 - this.spread * .009;
     this.material.opacity = .72 + this.lightBoost * .08 - this.spread * .06;
     // Ground ripples (started by ripple()); quieter while scattered.
@@ -425,6 +487,7 @@ export class ChristmasArtwork {
       effect.material.dispose();
     }
     const geometries = new Set(), materials = new Set();
+    for (const person of [...this.people]) this.removePerson(person);
     for (const { model } of this.ornaments) model.traverse(child => {
       if (child.geometry) geometries.add(child.geometry);
       if (child.material) materials.add(child.material);

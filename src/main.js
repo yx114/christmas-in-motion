@@ -1,6 +1,7 @@
 import "./styles.css";
 import { ChristmasArtwork } from "./artwork/ChristmasArtwork.js";
 import { GestureController } from "./gesture/GestureController.js";
+import { startCamera, stopCamera, takePhoto, photoFromFile, cameraErrorMessage } from "./selfies/selfieCapture.js";
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -8,15 +9,9 @@ const artwork = new ChristmasArtwork($("#scene"));
 const gestures = new GestureController($("#camera"));
 let scattered = false;
 let illuminated = false;
-let started = false;
 
-$("#begin").addEventListener("click", () => {
-  started = true;
-  $("#welcome").hidden = true;
-  for (const selector of ["#greeting", "#controls", ".dock"]) $(selector).hidden = false;
-  artwork.start();
-  $("summary").focus({ preventScroll: true });
-}, { once: true });
+// No welcome page: the tree starts drawing as soon as the page opens.
+artwork.start();
 
 function setScattered(value) {
   scattered = value;
@@ -75,7 +70,7 @@ $("#camera-toggle").addEventListener("click", toggleCamera);
 $("#assemble-toggle").addEventListener("click", () => setScattered(!scattered));
 $("#light-toggle").addEventListener("click", () => setLight(!illuminated));
 addEventListener("keydown", (event) => {
-  if (!started || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+  if ($("#selfie").open || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
   if (event.key === " " && !event.target.closest("button, summary")) { event.preventDefault(); setScattered(!scattered); }
   if (event.key.toLowerCase() === "l") setLight(!illuminated);
   if (event.key.toLowerCase() === "g") toggleCamera();
@@ -86,7 +81,95 @@ addEventListener("keydown", (event) => {
   }
 });
 
+// ---------- Selfies ----------
+// Take a selfie (or choose a photo); the tree grows small face balls from it.
+// Photos stay on this device only: nothing is uploaded, and they are gone
+// when the page is closed or refreshed.
+const selfie = {
+  dialog: $("#selfie"), video: $("#selfie-video"), photo: $("#selfie-photo"),
+  status: $("#selfie-status"), stream: null, blob: null, previewUrl: null,
+};
+
+function showSelfieStep(step) {
+  const taking = step === "camera";
+  selfie.video.hidden = !taking;
+  selfie.photo.hidden = taking;
+  $("#selfie-shoot").hidden = !taking;
+  $("#selfie-choose").hidden = !taking;
+  $("#selfie-retake").hidden = taking;
+  $("#selfie-hang").hidden = taking;
+}
+
+async function openSelfieCamera() {
+  showSelfieStep("camera");
+  selfie.status.textContent = "Starting the camera…";
+  $("#selfie-shoot").disabled = true;
+  try {
+    selfie.stream = await startCamera(selfie.video);
+    selfie.status.textContent = "";
+    $("#selfie-shoot").disabled = false;
+  } catch (error) {
+    selfie.status.textContent = cameraErrorMessage(error);
+  }
+}
+
+function closeSelfie() {
+  stopCamera(selfie.video, selfie.stream);
+  selfie.stream = null;
+  if (selfie.dialog.open) selfie.dialog.close();
+}
+
+$("#selfie-open").addEventListener("click", () => {
+  selfie.dialog.showModal();
+  openSelfieCamera();
+});
+$("#selfie-cancel").addEventListener("click", closeSelfie);
+selfie.dialog.addEventListener("close", () => stopCamera(selfie.video, selfie.stream));
+$("#selfie-retake").addEventListener("click", openSelfieCamera);
+
+async function reviewPhoto(makeBlob) {
+  try {
+    selfie.blob = await makeBlob();
+  } catch (error) {
+    selfie.status.textContent = error.message;
+    return;
+  }
+  stopCamera(selfie.video, selfie.stream);
+  selfie.stream = null;
+  if (selfie.previewUrl) URL.revokeObjectURL(selfie.previewUrl);
+  selfie.previewUrl = URL.createObjectURL(selfie.blob);
+  selfie.photo.src = selfie.previewUrl;
+  selfie.status.textContent = "";
+  showSelfieStep("review");
+}
+
+$("#selfie-shoot").addEventListener("click", () => reviewPhoto(() => takePhoto(selfie.video)));
+$("#selfie-choose").addEventListener("click", () => $("#selfie-file").click());
+$("#selfie-file").addEventListener("change", ({ target }) => {
+  const [file] = target.files;
+  target.value = "";
+  if (file) reviewPhoto(() => photoFromFile(file));
+});
+
+$("#selfie-hang").addEventListener("click", async () => {
+  const button = $("#selfie-hang");
+  button.disabled = true;
+  try {
+    await artwork.addFaces(selfie.previewUrl);
+    selfie.previewUrl = null; // now owned by the tree
+    if (scattered) setScattered(false);
+    closeSelfie();
+    $("#status-text").textContent = "Your face is growing on the tree";
+  } catch (error) {
+    console.error(error);
+    selfie.status.textContent = "Sorry, that photo could not be used. Please try another.";
+  } finally {
+    button.disabled = false;
+  }
+});
+
 addEventListener("beforeunload", () => {
+  closeSelfie();
   gestures.stop();
   artwork.destroy();
 });
