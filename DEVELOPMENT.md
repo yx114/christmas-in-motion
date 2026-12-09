@@ -48,3 +48,13 @@
 - Camera permission was deliberately not requested during automated browser QA.
   Hardware gesture accuracy and permission-dialog behavior still require a user-run check.
 - No push, deployment, email distribution, analytics, or external data upload was performed.
+
+## Update — 2026-12-09 (motion polish)
+
+- Scatter is a snow-globe burst around the tree (`globePoint` and `GLOBE` in `targets.js`), so it looks full from every side instead of splitting into two halves.
+- The spiral light is a solid ribbon (`sparkWake.js`): thick and bright behind each ball, tapering to a thin solid line. The dotted garland needles were removed.
+- A new ball climbs every 2.5 seconds (two spiral turns behind the one before), so the balls always line up one above another; paused while scattered (`climbers.js`). The tree turns at one steady speed (`TREE_SPIN` in `ChristmasArtwork.js`).
+- Soft light rays at the star turn slowly and keep the same size (`starRays.js`).
+- Ground ripples happen only when something lands: the crystal touching down, each ball starting its climb, and a big slow ripple when the first ball reaches the star (`groundWaves.js`).
+- Ornaments are released one by one with a small dip, an arc and their own motion (`ORNAMENT_STYLES` in `ChristmasArtwork.js`).
+- `npm test`: 9/9 pass. `npm run build` completes. Headless Chromium screenshots checked for building, star arrival, ripples, finished tree, and the snow globe from the front and side.

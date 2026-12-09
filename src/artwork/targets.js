@@ -5,15 +5,27 @@ export function fractionBelowHeight(height) {
   return height * (2 - height);
 }
 
-// Sample in the view at release. Each keepsake has room to lift from its
-// own branch on the same side, even if the visitor has turned the sculpture.
-export function releasePoint(x, y, z, width, height, reach, lift, depth) {
-  const side = x < 0 ? -1 : 1;
-  const room = Math.max(.12, width * .88 - Math.abs(x));
-  const nextX = x + side * room * reach;
-  const sweep = Math.sin(nextX / width * 4.2 + depth * 1.1) * .26;
-  return [nextX, height * Math.tanh(y * .18 + (lift - .5) * 1.65 + sweep),
-    z * .35 + (depth - .5) * 1.45];
+// Snow-globe scatter: every piece bursts outwards from its own branch and
+// settles somewhere inside a round cloud around the tree. It is worked out
+// around the tree itself (not the screen), so it looks full from every side.
+//   GLOBE.FILL     size of the cloud compared with the visible height
+//   GLOBE.CENTER   height of the cloud's centre
+//   GLOBE.OUTWARD  how much each piece keeps the direction of its branch
+//                  (0 = fully random, higher = more of a burst shape)
+//   GLOBE.HOLLOW   empty space in the middle, as a share of the radius
+export const GLOBE = { FILL: .9, CENTER: .1, OUTWARD: .55, HOLLOW: .3 };
+
+export function globePoint(x, y, z, radius, reach, upDown, around) {
+  const outLength = Math.hypot(x, (y - GLOBE.CENTER) * .6, z) || 1;
+  const cosPhi = 2 * upDown - 1;
+  const sinPhi = Math.sqrt(Math.max(0, 1 - cosPhi * cosPhi));
+  const theta = around * TAU;
+  const dx = x / outLength * GLOBE.OUTWARD + sinPhi * Math.cos(theta);
+  const dy = (y - GLOBE.CENTER) * .6 / outLength * GLOBE.OUTWARD + cosPhi;
+  const dz = z / outLength * GLOBE.OUTWARD + sinPhi * Math.sin(theta);
+  const length = Math.hypot(dx, dy, dz) || 1;
+  const distance = radius * (GLOBE.HOLLOW + (1 - GLOBE.HOLLOW) * Math.cbrt(reach));
+  return [dx / length * distance, GLOBE.CENTER + dy / length * distance * .92, dz / length * distance];
 }
 
 export function createArtworkData(count, seed = 241225) {
@@ -28,7 +40,9 @@ export function createArtworkData(count, seed = 241225) {
   for (let i = 0; i < count; i++) {
     const j = i * 3;
     const height = 1 - Math.sqrt(1 - (i + random()) / count);
-    const garland = i % 23 === 0;
+    // The spiral light is now a solid ribbon (sparkWake.js), so no needles are
+    // lined up on the spiral as a dotted garland any more.
+    const garland = false;
     const tier = Math.floor(height * 12);
     const whorl = (height * 12) % 1;
     const azimuthNoise = random();
@@ -45,16 +59,17 @@ export function createArtworkData(count, seed = 241225) {
     colors.set(garland || glint > .95 ? [.82, .90, 1] :
       [.055 + .26 * glint, .32 + .62 * glint, .14 + .28 * glint], j);
 
-    releaseSeeds.set([random() ** 1.45, (random() + random()) / 2, random()], j);
+    releaseSeeds.set([random(), random(), random()], j);
   }
   return { tree, colors, releaseSeeds };
 }
 
 export const ENTRANCE_END = 7.3;
+export const SPIRAL_TURNS = 5; // turns of the spiral from the base to the star
 
 export function spiralPoint(t) {
   const radius = 2.31 * Math.pow(1 - t, .78) * Math.min(1, t / .045);
-  const angle = t * TAU * 5 - Math.PI / 2;
+  const angle = t * TAU * SPIRAL_TURNS - Math.PI / 2;
   return [Math.cos(angle) * radius, -2.65 + 5.70 * t, Math.sin(angle) * radius];
 }
 

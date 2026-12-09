@@ -47,11 +47,12 @@ export function makeOrnaments() {
     const height = .10 + i / 29;
     const angle = i * 2.39996;
     const radius = 2.26 * (1 - height) ** .78;
+    const kind = ["bauble", "candy", "present"][i % 3];
     const model = [bauble, candy, present][i % 3].clone();
     const home = new THREE.Vector3(Math.sin(angle) * radius, -2.65 + height * 5.45, Math.cos(angle) * radius);
     const away = home.clone();
     model.position.copy(home);
     model.rotation.set(.10, angle, .13 * Math.sin(angle));
-    return { model, home, away, height, angle };
+    return { model, kind, home, away, height, angle };
   });
 }

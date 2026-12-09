@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { releasePoint, createArtworkData, entrancePose, spiralPoint, ENTRANCE_END } from "../src/artwork/targets.js";
+import { globePoint, GLOBE, createArtworkData, entrancePose, spiralPoint, ENTRANCE_END } from "../src/artwork/targets.js";
 
 test("the evergreen, silver garland and scattered stars share particle indices", () => {
   const data = createArtworkData(200, 42);
@@ -30,21 +30,19 @@ test("the flake starts just left of center, touches down, rebounds, and joins th
   }
 });
 
-test("ornaments open outwards from the visible side at different tree rotations", () => {
-  const {tree, releaseSeeds} = createArtworkData(500);
-  for (const width of [3, 7]) {
-    for (const angle of [0, .8, 2.1, Math.PI]) {
-      let reachesOuterField = false;
-      for (let i = 0; i < tree.length; i += 3) {
-        const x = tree[i] * Math.cos(angle) + tree[i+2] * Math.sin(angle);
-        const [tx, ty, tz] = releasePoint(x, tree[i+1], tree[i+2], width, 4,
-          ...releaseSeeds.subarray(i, i+3));
-        assert.ok([tx, ty, tz].every(Number.isFinite));
-        assert.equal(Math.sign(tx), Math.sign(x));
-        assert.ok(Math.abs(tx) >= Math.abs(x));
-        if (Math.abs(tx) > .75 * width) reachesOuterField = true;
-      }
-      assert.ok(reachesOuterField);
-    }
+test("scatter fills a round snow globe around the tree, with no gap in the middle", () => {
+  const {tree, releaseSeeds} = createArtworkData(2000);
+  const radius = 3.6;
+  const xs = [], zs = [];
+  for (let i = 0; i < tree.length; i += 3) {
+    const [x, y, z] = globePoint(tree[i], tree[i+1], tree[i+2], radius, ...releaseSeeds.subarray(i, i+3));
+    assert.ok([x, y, z].every(Number.isFinite));
+    assert.ok(Math.hypot(x, y - GLOBE.CENTER, z) <= radius + 1e-6);
+    xs.push(x); zs.push(z);
   }
+  const spread = values => Math.sqrt(values.reduce((sum, v) => sum + v * v, 0) / values.length);
+  const ratio = spread(xs) / spread(zs);
+  assert.ok(ratio > .8 && ratio < 1.25, `left-right vs front-back spread ratio ${ratio}`);
+  const middle = xs.filter(x => Math.abs(x) < radius * .25).length / xs.length;
+  assert.ok(middle > .15, `share of pieces near the middle ${middle}`);
 });

@@ -1,7 +1,10 @@
 import * as THREE from "three";
 import { makeOrnaments } from "./ornaments.js";
-import { makeSparkWake } from "./sparkWake.js";
-import { releasePoint, createArtworkData, entrancePose, fractionBelowHeight, spiralPoint, ENTRANCE_END } from "./targets.js";
+import { makeSparkWake, WAKE } from "./sparkWake.js";
+import { makeGroundWaves, addRipple, RIPPLES } from "./groundWaves.js";
+import { makeStarRays, STAR_RAYS } from "./starRays.js";
+import { CLIMB, launchTime } from "./climbers.js";
+import { globePoint, GLOBE, createArtworkData, entrancePose, fractionBelowHeight, spiralPoint, ENTRANCE_END } from "./targets.js";
 
 const PARTICLE_COUNT = matchMedia("(pointer: coarse)").matches ? 3300 : 6200;
 
@@ -49,14 +52,23 @@ function makeSnowSpark() {
   }));
 }
 
-const TRAIL_SEGMENTS = 720;
 const SILVER = 0xe4ebf6;
+const TREE_SPIN = .08; // how fast the tree turns (radians per second), the same from start to finish
 const SCATTER_PALETTES = [
   [[.29, .024, .105], [1, .43, .66]],   // rose
   [[.08, .14, .38], [.54, .81, 1]],      // glacier blue
   [[.17, .07, .32], [.80, .61, 1]],      // lilac
   [[.025, .21, .13], [.51, .90, .67]],   // spruce
 ];
+
+// How each keepsake moves when released. lift = height of the arc,
+// spin = turns around its own axis, tumble = forward roll (radians),
+// floatSpeed = how fast it bobs while floating.
+const ORNAMENT_STYLES = {
+  bauble: { lift: .55, spin: .15, tumble: .15, floatSpeed: 1.3 },
+  candy: { lift: .45, spin: .75, tumble: .30, floatSpeed: 1.7 },
+  present: { lift: .28, spin: .20, tumble: .55, floatSpeed: 0.9 },
+};
 
 export class ChristmasArtwork {
   constructor(container) {
@@ -100,17 +112,23 @@ export class ChristmasArtwork {
     this.scene.add(key);
     this.scene.add(this.group);
     this.spark = makeSnowSpark();
-    const path = Array.from({ length: TRAIL_SEGMENTS + 1 }, (_, i) =>
-      new THREE.Vector3(...spiralPoint(i / TRAIL_SEGMENTS)));
-    this.trail = new THREE.Line(new THREE.BufferGeometry().setFromPoints(path),
-      new THREE.LineBasicMaterial({ color: SILVER, transparent: true, opacity: .12 }));
     this.wake = makeSparkWake();
-    this.group.add(this.spark, this.trail, this.wake);
-    this.ripple = new THREE.Mesh(new THREE.RingGeometry(.985, 1, 100),
-      new THREE.MeshBasicMaterial({ color: 0xc4eaff, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
-    this.ripple.rotation.x = -Math.PI / 2;
-    this.ripple.position.y = -2.68;
-    this.scene.add(this.ripple);
+    // Balls that follow the snow crystal up the spiral (they reuse its look).
+    this.followers = Array.from({ length: WAKE.MAX_BALLS - 1 }, () => {
+      const ball = new THREE.Sprite(this.spark.material.clone());
+      ball.visible = false;
+      return ball;
+    });
+    this.climbs = [];
+    this.nextClimb = 1;
+    this.rays = makeStarRays();
+    this.rays.position.set(...spiralPoint(1));
+    this.raysIn = 0;
+    this.group.add(this.wake, this.rays, this.spark, ...this.followers);
+    this.groundWaves = makeGroundWaves(-2.68);
+    this.scene.add(this.groundWaves);
+    this.landed = false;
+    this.now = 0;
     this.paletteIndex = -1;
     this.releaseTargets = new Float32Array(this.data.tree);
     this.idleAngle = 0;
@@ -190,27 +208,20 @@ export class ChristmasArtwork {
     }
   }
 
+  // Snow-globe targets: a round cloud around the tree, sized to the view.
   prepareRelease() {
-    const rotation = this.group.quaternion;
-    const inverse = rotation.clone().invert();
-    const view = new THREE.Vector3();
     const halfHeight = this.camera.position.z * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / this.group.scale.x;
-    const width = halfHeight * this.camera.aspect;
-    const {tree, releaseSeeds: seeds} = this.data;
-    const project = (reach, lift, depth) => {
-      view.applyQuaternion(rotation);
-      view.fromArray(releasePoint(view.x, view.y, view.z, width, halfHeight, reach, lift, depth)).applyQuaternion(inverse);
-    };
+    const radius = halfHeight * GLOBE.FILL;
+    const { tree, releaseSeeds: seeds } = this.data;
     for (let i = 0; i < tree.length; i += 3) {
-      view.fromArray(tree, i);
-      project(seeds[i], seeds[i + 1], seeds[i + 2]);
-      view.toArray(this.releaseTargets, i);
+      this.releaseTargets.set(globePoint(tree[i], tree[i + 1], tree[i + 2], radius,
+        seeds[i], seeds[i + 1], seeds[i + 2]), i);
     }
-    for (const {home, away, angle} of this.ornaments) {
-      view.copy(home);
-      project(.40 + .47 * (.5 + .5 * Math.sin(angle * 3.2)),
-        .50 + .44 * Math.cos(angle * 2.1), .5 + .5 * Math.sin(angle));
-      away.copy(view);
+    for (const { home, away, angle } of this.ornaments) {
+      away.set(...globePoint(home.x, home.y, home.z, radius,
+        .35 + .6 * (.5 + .5 * Math.sin(angle * 3.2)),
+        .5 + .42 * Math.cos(angle * 2.1),
+        (angle / (Math.PI * 2)) % 1));
     }
   }
 
@@ -234,14 +245,13 @@ export class ChristmasArtwork {
     const { clientWidth: width, clientHeight: height } = this.container;
     this.camera.aspect = width / Math.max(height, 1);
     this.camera.position.z = this.camera.aspect < 0.72 ? 15.8 : this.camera.aspect < 1 ? 11.8 : 9.4;
-    const halfHeight = this.camera.position.z * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-    this.wake.material.uniforms.pixelScale.value = height * this.renderer.getPixelRatio() * this.camera.position.z / (2 * halfHeight);
+    this.wake.material.uniforms.resolution.value.set(width, Math.max(height, 1));
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height, false);
     if (this.form === "scattered") this.prepareRelease();
   }
 
-  updateParticles(delta) {
+  updateParticles(delta, elapsed) {
     const targetSpread = this.form === "scattered" ? 1 : 0;
     this.spread = THREE.MathUtils.damp(this.spread, targetSpread, this.reducedMotion ? 18 : 1.85, delta);
     const { tree } = this.data;
@@ -250,20 +260,90 @@ export class ChristmasArtwork {
     const colorEase = 1 - Math.exp(-delta * 1.05);
     for (let i = 0; i < tree.length; i += 3) {
       this.positions[i] = THREE.MathUtils.lerp(tree[i], scatter[i], progress);
-      this.positions[i + 1] = THREE.MathUtils.lerp(tree[i + 1], scatter[i + 1], progress);
+      this.positions[i + 1] = THREE.MathUtils.lerp(tree[i + 1], scatter[i + 1], progress)
+        + (this.reducedMotion ? 0 : .06 * Math.sin(elapsed * .5 + i * .37) * progress);
       this.positions[i + 2] = THREE.MathUtils.lerp(tree[i + 2], scatter[i + 2], progress);
       for (let j = i; j < i + 3; j++) {
         this.currentColors[j] += (this.tintColors[j] - this.currentColors[j]) * colorEase;
       }
     }
-    for (const { model, home, away, angle } of this.ornaments) {
-      const lead = 1 - (1 - this.spread) ** 1.4;
-      model.position.lerpVectors(home, away, lead);
-      model.position.y += .30 * Math.sin(Math.PI * lead);
-      model.rotation.z = Math.sin(angle) * (.13 + .52 * this.spread);
-    }
+    this.updateOrnaments(elapsed);
     this.geometry.attributes.position.needsUpdate = true;
     this.geometry.attributes.color.needsUpdate = true;
+  }
+
+  // Each keepsake is plucked from its own branch: a short wait (higher ones
+  // leave first), a small dip, then a lift along an arc. Baubles swing like
+  // pendulums, candy canes spin, presents tumble slowly because they are
+  // heavier. While scattered they keep floating gently.
+  updateOrnaments(elapsed) {
+    const calm = this.reducedMotion ? 0 : 1;
+    for (const { model, kind, home, away, height, angle } of this.ornaments) {
+      const style = ORNAMENT_STYLES[kind];
+      const wait = (1 - height) * .28 + (.5 + .5 * Math.sin(angle * 5.1)) * .06;
+      const local = THREE.MathUtils.clamp((this.spread - wait) / (1 - wait), 0, 1);
+      const travel = THREE.MathUtils.smootherstep(local, 0, 1);
+      const dip = Math.sin(Math.PI * Math.min(1, local / .2)) * (local < .2 ? 1 : 0);
+      const arc = Math.sin(Math.PI * travel);
+      const float = Math.sin(elapsed * style.floatSpeed + angle * 3) * .05 * travel * calm;
+      model.position.lerpVectors(home, away, travel);
+      model.position.y += style.lift * arc - .06 * dip * calm + float;
+      const swing = Math.sin(elapsed * 2.1 + angle) * (.12 + .25 * arc) * travel * calm;
+      model.rotation.set(
+        .10 + style.tumble * travel + style.tumble * .3 * Math.sin(elapsed * .7 + angle) * travel * calm,
+        angle + style.spin * travel * Math.PI * 2,
+        .13 * Math.sin(angle) + (kind === "bauble" ? swing : .1 * swing),
+      );
+    }
+  }
+
+  ripple(size) {
+    if (!this.reducedMotion) addRipple(this.groundWaves, this.now, size);
+  }
+
+  // Launch, move and retire the balls that follow the snow crystal.
+  updateClimbers(elapsed) {
+    const canLaunch = !this.reducedMotion && this.form === "assembled" && this.spread < .02;
+    while (elapsed >= launchTime(this.nextClimb)) {
+      const launch = launchTime(this.nextClimb);
+      const ball = this.followers.find(item => !item.visible);
+      if (canLaunch && ball && elapsed - launch < .5) {
+        ball.visible = true;
+        this.climbs.push({ index: this.nextClimb, launch, ball, arrivedAt: null });
+        this.ripple(RIPPLES.launch);
+      }
+      this.nextClimb++;
+    }
+    const tailEnd = 1 + WAKE.TAIL_LENGTH * 6;
+    const heads = this.wake.material.uniforms.heads.value;
+    heads.fill(-10);
+    const firstHead = (elapsed - CLIMB.FIRST_LAUNCH) / CLIMB.SECONDS;
+    if (!this.reducedMotion && firstHead >= 0 && firstHead < tailEnd) heads[0] = firstHead;
+    let slot = 1;
+    for (const climb of this.climbs) {
+      const progress = (elapsed - climb.launch) / CLIMB.SECONDS;
+      if (progress >= 1 && climb.arrivedAt === null) {
+        climb.arrivedAt = elapsed;
+      }
+      const { ball } = climb;
+      ball.position.set(...spiralPoint(Math.min(progress, 1)));
+      ball.scale.setScalar(.28 * THREE.MathUtils.smoothstep(progress, 0, .03));
+      ball.material.rotation = elapsed * .55;
+      const merge = climb.arrivedAt === null ? 1 : Math.max(0, 1 - (elapsed - climb.arrivedAt) / .35);
+      ball.material.opacity = merge * (1 - this.spread);
+      if (slot < heads.length) heads[slot++] = progress;
+    }
+    this.climbs = this.climbs.filter(climb => {
+      const finished = (elapsed - climb.launch) / CLIMB.SECONDS > tailEnd;
+      if (finished) climb.ball.visible = false;
+      return !finished;
+    });
+  }
+
+  updateStarRays(delta) {
+    this.raysIn = THREE.MathUtils.damp(this.raysIn, this.arrived ? 1 : 0, 3, delta);
+    if (!this.reducedMotion) this.rays.material.rotation += delta * STAR_RAYS.TURN_SPEED;
+    this.rays.material.opacity = this.raysIn * (1 - this.spread) * STAR_RAYS.BRIGHTNESS;
   }
 
   drawEntrance(pose, seconds) {
@@ -276,15 +356,13 @@ export class ChristmasArtwork {
       model.visible = growth > 0;
       model.scale.setScalar(growth);
     }
-    this.trail.geometry.setDrawRange(0, Math.floor(form * TRAIL_SEGMENTS) + 1);
+    this.wake.material.uniforms.built.value = form;
     // Particles are ordered from roots to tip. Branches fill in just behind the light.
     const grown = Math.max(0, (form - .045) / .955);
     this.geometry.setDrawRange(0, Math.floor(fractionBelowHeight(grown) * PARTICLE_COUNT));
-    const wave = (seconds - .34) / 1.6;
-    this.ripple.visible = wave >= 0 && wave < 1;
-    if (this.ripple.visible) {
-      this.ripple.scale.setScalar(.08 + wave * 2.65);
-      this.ripple.material.opacity = .62 * (1 - wave) ** 2;
+    if (seconds >= .34 && !this.landed) {
+      this.landed = true;
+      this.ripple(RIPPLES.landing);
     }
   }
 
@@ -292,8 +370,7 @@ export class ChristmasArtwork {
     this.animationFrame = requestAnimationFrame(this.animate);
     const delta = Math.min(this.clock.getDelta(), 0.05);
     const elapsed = this.clock.elapsedTime;
-    this.wake.visible = !this.reducedMotion && elapsed >= 1.05 && elapsed < ENTRANCE_END + .8;
-    this.wake.material.uniforms.head.value = (elapsed - 1.05) / (ENTRANCE_END - 1.05);
+    this.now = elapsed;
     if (!this.arrived) {
       const seconds = this.reducedMotion ? ENTRANCE_END + 1 : elapsed;
       const halfWidth = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.position.z * this.camera.aspect;
@@ -301,23 +378,33 @@ export class ChristmasArtwork {
       this.drawEntrance(pose, seconds);
       if (pose.form === 1) {
         this.arrived = true;
+        this.ripple(RIPPLES.finale);
         this.container.parentElement.classList.add("arrived");
       }
     } else {
-      this.updateParticles(delta);
-      const trailTarget = this.form === "scattered" ? 0 : .12;
-      this.trail.material.opacity = THREE.MathUtils.damp(this.trail.material.opacity, trailTarget, 4, delta);
+      this.updateParticles(delta, elapsed);
+      this.wake.material.uniforms.built.value = 1;
       this.spark.material.opacity = 1 - this.spread;
     }
-    // Turn the branches and drawn trail together as the silver tip climbs.
+    const wake = this.wake.material.uniforms;
+    wake.fade.value = THREE.MathUtils.damp(wake.fade.value, this.form === "scattered" ? 0 : 1, 4, delta);
+    this.updateClimbers(elapsed);
+    this.updateStarRays(delta);
+    // The tree turns at one calm, steady speed, while building and after.
     if (!this.reducedMotion && elapsed > 1.05 && this.form === "assembled") {
-      this.idleAngle += delta * (this.arrived ? .055 : .32) * (1 - this.spread);
+      this.idleAngle += delta * TREE_SPIN * (1 - this.spread);
+    } else if (!this.reducedMotion && this.form === "scattered") {
+      this.idleAngle += delta * .03 * this.spread; // the snow globe drifts slowly
     }
     this.group.rotation.y += (this.rotationTarget.y + this.pointerRotation.y + this.idleAngle - this.group.rotation.y) * 0.035;
     this.group.rotation.x += (this.rotationTarget.x + this.pointerRotation.x - this.group.rotation.x) * 0.035;
     this.group.scale.setScalar(1 + this.focus * 0.22);
     this.material.size = .116 + this.lightBoost * .012 - this.spread * .009;
     this.material.opacity = .72 + this.lightBoost * .08 - this.spread * .06;
+    // Ground ripples (started by ripple()); quieter while scattered.
+    const waves = this.groundWaves.material.uniforms;
+    waves.time.value = elapsed;
+    waves.strength.value = 1 - this.spread;
     this.snow.rotation.y += delta * 0.012;
     this.snow.position.y = Math.sin(elapsed * 0.09) * 0.5;
     this.renderer.render(this.scene, this.camera);
@@ -330,7 +417,10 @@ export class ChristmasArtwork {
     this.material.dispose();
     this.spark.material.map.dispose();
     this.spark.material.dispose();
-    for (const effect of [this.trail, this.ripple, this.wake]) {
+    for (const ball of this.followers) ball.material.dispose();
+    this.rays.material.map.dispose();
+    this.rays.material.dispose();
+    for (const effect of [this.wake, this.groundWaves]) {
       effect.geometry.dispose();
       effect.material.dispose();
     }
