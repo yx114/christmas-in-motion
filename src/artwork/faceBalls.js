@@ -9,7 +9,7 @@ import * as THREE from "three";
 //   POP_GAP     seconds between one ball popping out and the next
 //   MAX_SELFIES how many photos stay on the tree; the oldest makes room
 //   SPOTS       places prepared on the tree (MAX_SELFIES × PER_SELFIE)
-export const FACE_BALLS = { PER_SELFIE: 8, SIZE: .2, POP_GAP: .18, MAX_SELFIES: 30, SPOTS: 240 };
+export const FACE_BALLS = { PER_SELFIE: 6, SIZE: .36, POP_GAP: .18, MAX_SELFIES: 30, SPOTS: 180 };
 
 const TAU = Math.PI * 2;
 const WIDTH = 160, HEIGHT = 184, CENTER_Y = 104, FACE_RADIUS = 72;
@@ -71,7 +71,7 @@ export function faceSpot(index) {
   const share = (index * .618034 + .5 / FACE_BALLS.SPOTS) % 1;
   const height = .05 + .85 * (1 - Math.sqrt(1 - share));
   const angle = (index * 2.39996 + .4) % TAU;
-  const radius = 2.22 * (1 - height) ** .78 + .04;
+  const radius = 2.22 * (1 - height) ** .78 + .1; // just outside the branches
   return {
     home: new THREE.Vector3(Math.sin(angle) * radius, -2.65 + height * 5.45, Math.cos(angle) * radius),
     height,

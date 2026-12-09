@@ -12,7 +12,7 @@ test("face ball spots sit on the tree and are spread apart", () => {
   for (const { home, height } of spots) {
     assert.ok(height > 0 && height < 1);
     assert.ok(home.y > -2.7 && home.y < 2.8);
-    assert.ok(Math.hypot(home.x, home.z) <= 2.3);
+    assert.ok(Math.hypot(home.x, home.z) <= 2.4);
   }
   const first = spots.slice(0, FACE_BALLS.PER_SELFIE);
   for (let a = 0; a < first.length; a++) for (let b = a + 1; b < first.length; b++) {
