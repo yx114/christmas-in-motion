@@ -10,7 +10,7 @@
 <body>
   <main id="app">
     <div id="scene" role="img" aria-label="A Christmas tree with a silver starlight trail, baubles, candy canes and wrapped presents"></div>
-    <h2 id="greeting"><em>Merry</em> Christmas <span>2026</span></h2>
+    <h2 id="greeting"><em>Everyone has a dream</em> to grow on the tree</h2>
     <details id="controls">
       <summary>Gesture guide</summary>
       <section aria-label="Gesture controls">
@@ -33,6 +33,13 @@
         </div>
     </aside>
     <video id="camera" playsinline muted hidden></video>
+    <aside id="invite" aria-label="Invitation" hidden>
+      <p>Do you want to grow your face on the tree?</p>
+      <div class="invite-actions">
+        <button id="invite-no" type="button">Not now</button>
+        <button id="invite-yes" class="main" type="button">Yes, take a selfie</button>
+      </div>
+    </aside>
     <dialog id="selfie" aria-labelledby="selfie-title">
       <h2 id="selfie-title">Grow your face on the tree</h2>
       <div class="selfie-frame">

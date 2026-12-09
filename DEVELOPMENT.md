@@ -63,5 +63,6 @@
 
 - The welcome page was removed; the tree starts drawing as soon as the page opens.
 - **Take a selfie** opens a round camera preview (or **Choose a photo**), then crops the centre square to a 256 × 256 JPEG. Photos stay on the device only: nothing is uploaded or stored.
-- Each photo grows `FACE_BALLS.PER_SELFIE` (6) face balls (about 1.8× the size of a red bauble) that pop out one by one in spots spread around the tree (`faceBalls.js`). They always face the viewer and join the snow-globe scatter. Up to `FACE_BALLS.MAX_SELFIES` (30) photos stay; the oldest makes room.
+- Each photo grows `FACE_BALLS.PER_SELFIE` (4) large face balls (about 2.7× the size of a red bauble) that pop out one by one, hanging just below the white light along all 5 turns of the spiral (`faceBalls.js`). They always face the viewer and join the snow-globe scatter. Up to `FACE_BALLS.MAX_SELFIES` (20) photos stay; the oldest makes room.
 - `npm test`: 13/13 pass. `npm run build` completes. Headless Chromium with a fake camera checked the selfie window, a chosen photo, face balls on the tree, and the scatter.
+- Three seconds after the tree is built (`INVITE_DELAY` in `src/main.js`), a card asks "Do you want to grow your face on the tree?" with **Yes, take a selfie** and **Not now**. It shows once per visit and never if the selfie window was already opened. On phones the greeting sits higher so the taller control panel does not cover it.

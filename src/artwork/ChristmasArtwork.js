@@ -108,6 +108,7 @@ export class ChristmasArtwork {
     this.group.add(this.points);
     this.ornaments = makeOrnaments();
     this.group.add(...this.ornaments.map(item => item.model));
+    this.onArrive = null;       // called once when the tree has finished building
     this.people = [];           // one entry per selfie: { material, balls }, oldest first
     this.freeSpots = [];        // spots given back when the oldest selfie leaves
     this.nextSpot = 0;
@@ -441,6 +442,7 @@ export class ChristmasArtwork {
         this.arrived = true;
         this.ripple(RIPPLES.finale);
         this.container.parentElement.classList.add("arrived");
+        this.onArrive?.();
       }
     } else {
       this.updateParticles(delta, elapsed);

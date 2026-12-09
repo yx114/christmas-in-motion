@@ -1,15 +1,18 @@
 import * as THREE from "three";
+import { spiralPoint } from "./targets.js";
 
-// Small Christmas balls showing a person's face. Each selfie adds several of
-// them, popping out one by one like fruit, so the tree fills up with every
+// Christmas balls showing a person's face, hanging along the white light's
+// spiral (all 5 turns around the tree). Each selfie adds several of them,
+// popping out one by one like fruit, so the tree fills up with every
 // photo. Photos stay on this device only and are gone when the page closes. Each ball is one flat picture (round face, gold rim, shine and
 // cap) that always faces the viewer, which keeps hundreds of them smooth.
 //   PER_SELFIE  how many balls each selfie adds
 //   SIZE        height of one ball, cap included (a red bauble is about 0.2)
 //   POP_GAP     seconds between one ball popping out and the next
 //   MAX_SELFIES how many photos stay on the tree; the oldest makes room
-//   SPOTS       places prepared on the tree (MAX_SELFIES × PER_SELFIE)
-export const FACE_BALLS = { PER_SELFIE: 6, SIZE: .36, POP_GAP: .18, MAX_SELFIES: 30, SPOTS: 180 };
+//   SPOTS       places prepared along the spiral (MAX_SELFIES × PER_SELFIE)
+//   HANG        how far below the light each ball hangs
+export const FACE_BALLS = { PER_SELFIE: 4, SIZE: .54, POP_GAP: .18, MAX_SELFIES: 20, SPOTS: 80, HANG: .22 };
 
 const TAU = Math.PI * 2;
 const WIDTH = 160, HEIGHT = 184, CENTER_Y = 104, FACE_RADIUS = 72;
@@ -64,18 +67,17 @@ export function faceBallScale(ball, size) {
   ball.scale.set(size * FACE_BALLS.SIZE * WIDTH / HEIGHT, size * FACE_BALLS.SIZE, 1);
 }
 
-// Place number `index` on the tree. Spots are spread evenly over the tree's
-// surface (more room near the wide bottom), turning by the golden angle so
-// one person's balls land all around the tree, not in a clump.
+// Place number `index` along the spiral. Spots are spread over all 5 turns
+// (the golden ratio keeps any number of balls evenly spread, so even one
+// photo shows on several turns), with more room on the wide lower turns.
 export function faceSpot(index) {
-  const share = (index * .618034 + .5 / FACE_BALLS.SPOTS) % 1;
-  const height = .05 + .85 * (1 - Math.sqrt(1 - share));
-  const angle = (index * 2.39996 + .4) % TAU;
-  const radius = 2.22 * (1 - height) ** .78 + .1; // just outside the branches
+  const share = (index * .618034 + .11) % 1;
+  const along = .05 + .88 * (1 - (1 - share) ** (1 / 1.78));
+  const [x, y, z] = spiralPoint(along);
   return {
-    home: new THREE.Vector3(Math.sin(angle) * radius, -2.65 + height * 5.45, Math.cos(angle) * radius),
-    height,
-    angle,
+    home: new THREE.Vector3(x, y - FACE_BALLS.HANG, z),
+    height: along,              // appears when the snow crystal passes this point
+    angle: Math.atan2(x, z),
   };
 }
 

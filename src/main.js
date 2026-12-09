@@ -13,6 +13,18 @@ let illuminated = false;
 // No welcome page: the tree starts drawing as soon as the page opens.
 artwork.start();
 
+// A few seconds after the tree is built, invite the visitor to add their face
+// (once per visit, and not if they have already opened the selfie window).
+const INVITE_DELAY = 3000; // milliseconds after the tree is finished
+let invited = false;
+function hideInvite() { $("#invite").hidden = true; }
+artwork.onArrive = () => setTimeout(() => {
+  if (invited || $("#selfie").open) return;
+  invited = true;
+  $("#invite").hidden = false;
+}, INVITE_DELAY);
+$("#invite-no").addEventListener("click", hideInvite);
+
 function setScattered(value) {
   scattered = value;
   artwork.setForm(scattered ? "scattered" : "assembled");
@@ -119,10 +131,14 @@ function closeSelfie() {
   if (selfie.dialog.open) selfie.dialog.close();
 }
 
-$("#selfie-open").addEventListener("click", () => {
+function openSelfieWindow() {
+  invited = true;
+  hideInvite();
   selfie.dialog.showModal();
   openSelfieCamera();
-});
+}
+$("#selfie-open").addEventListener("click", openSelfieWindow);
+$("#invite-yes").addEventListener("click", openSelfieWindow);
 $("#selfie-cancel").addEventListener("click", closeSelfie);
 selfie.dialog.addEventListener("close", () => stopCamera(selfie.video, selfie.stream));
 $("#selfie-retake").addEventListener("click", openSelfieCamera);
